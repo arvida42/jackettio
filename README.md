@@ -109,6 +109,41 @@ docker run --env-file .env \
     -d arvida42/jackettio:latest
 ```
 
+## Installation on NixOS
+
+The repository is a Nix flake that provides a package and a NixOS module.
+
+```nix
+# flake.nix
+{
+  inputs.jackettio.url = "github:arvida42/jackettio";
+
+  outputs = { nixpkgs, jackettio, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        jackettio.nixosModules.default
+        {
+          nixpkgs.overlays = [ jackettio.overlays.default ];
+
+          services.jackettio = {
+            enable = true;
+            port = 4000;
+            jackettUrl = "http://localhost:9117";
+            # Holds JACKETT_API_KEY=... and optionally TMDB_ACCESS_TOKEN=...
+            environmentFile = "/run/secrets/jackettio";
+            # Any other setting from src/lib/config.js, by its environment variable
+            settings.DEFAULT_QUALITIES = "720, 1080, 2160";
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+The cache database and torrent files are kept in `/var/lib/jackettio`. To run it
+once without installing: `JACKETT_API_KEY=key nix run github:arvida42/jackettio`.
+
 ## Configuration
 
 Jackettio is designed for selfhosted, whether for personal or public use. As a server owner, effortlessly configure many settings with environement variables.
