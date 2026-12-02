@@ -2,6 +2,14 @@
 
 Selfhosted Stremio addon that resolve streams using Jackett and Debrid. It seamlessly integrates with private trackers.
 
+## Fork Additions (`feature/p2p-provider`)
+
+This fork extends [`arvida42/jackettio`](https://github.com/arvida42/jackettio) with free-tier friendly P2P and TorBox support:
+
+- **Native P2P Provider (`p2p`):** Stream torrents directly via `infoHash` without requiring a debrid subscription.
+- **TorBox + P2P Boost (`torboxp2p`):** Hybrid provider that serves cached torrents (and items already in `mylist`) through TorBox CDN, while automatically falling back to native P2P for uncached torrents or during TorBox free-tier `429 COOLDOWN_LIMIT` windows (with remaining cooldown status shown in the stream list).
+- **TorBox Web-Auth & Slot Protection (`torbox`):** Protects free-tier download slots with `mylist` / `checkcached` pre-checks and polls newly added torrents up to 30s for file lists.
+
 ## Features
 
 - Resolve streams using Jackett and Debrid (debrid-link, alldebrid, real-debrid)

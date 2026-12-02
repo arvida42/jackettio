@@ -1,10 +1,14 @@
+// Modified by sdoolman (feature/p2p-provider): added P2P and TorBox+P2P provider support.
+import p2p from "./debrid/p2p.js";
+// torbox.js is kept as auth utility imported by torboxp2p.js
+import torboxp2p from "./debrid/torboxp2p.js";
 import debridlink from "./debrid/debridlink.js";
 import alldebrid from "./debrid/alldebrid.js";
 import realdebrid from './debrid/realdebrid.js';
 import premiumize from './debrid/premiumize.js';
 export {ERROR} from './debrid/const.js';
 
-const debrid = {debridlink, alldebrid, realdebrid, premiumize};
+const debrid = {p2p, torboxp2p, debridlink, alldebrid, realdebrid, premiumize};
 
 export function instance(userConfig){
 

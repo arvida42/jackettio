@@ -1,3 +1,4 @@
+<!-- Modified by sdoolman (feature/p2p-provider): added P2P and TorBox+P2P configuration UI. -->
 <!doctype html>
 <html lang="en" data-bs-theme="dark">
   <head>
@@ -177,7 +178,7 @@
         </div>
 
         <div class="my-3 d-flex align-items-center">
-          <button @click="configure" type="button" class="btn btn-primary" :disabled="!debrid.id">{{isUpdate ? 'Update' : 'Install'}}</button>
+          <button @click="configure" type="button" class="btn btn-primary" >{{isUpdate ? 'Update' : 'Install'}}</button>
           <div v-if="error" class="text-danger ms-2">{{error}}</div>
           <div class="ms-auto">
             <a v-if="manifestUrl" :href="manifestUrl">Stremio Link</a>
@@ -248,6 +249,29 @@
                 if(field.required && !field.value)throw new Error(`${field.label} is required`);
                 userConfig[field.name] = field.value
               });
+
+              if (userConfig.debridId === 'torboxp2p') {
+                if (!userConfig.torboxRefreshToken || userConfig.torboxPassword) {
+                  if (!userConfig.torboxPassword) {
+                    throw new Error('Torbox password is required to authenticate');
+                  }
+                  const authRes = await fetch('/torbox/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      email: userConfig.torboxEmail,
+                      password: userConfig.torboxPassword
+                    })
+                  });
+                  const authData = await authRes.json();
+                  if (!authRes.ok) {
+                    throw new Error(authData.error || 'Torbox authentication failed');
+                  }
+                  userConfig.torboxRefreshToken = authData.refreshToken;
+                }
+                delete userConfig.torboxPassword;
+              }
+
 
               if(!userConfig.debridId){
                 throw new Error(`Debrid is required`);

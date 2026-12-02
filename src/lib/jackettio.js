@@ -1,3 +1,4 @@
+// Modified by sdoolman (feature/p2p-provider): added P2P and TorBox+P2P provider support.
 import pLimit from 'p-limit';
 import {parseWords, numberPad, sortBy, bytesToSize, wait, promiseTimeout} from './util.js';
 import config from './config.js';
@@ -242,14 +243,22 @@ async function getTorrents(userConfig, metaInfos, debridInstance){
 
         console.log(`${stremioId} : ${cachedTorrents.length} cached torrents on ${debridInstance.shortName}`);
 
-        torrents = priotizeItems(cachedTorrents.sort(sortBy(...sortCached)), filterLanguage);
+        const readyCached = cachedTorrents.filter(t => !t.p2pFallback);
+        const downloadingFallback = cachedTorrents.filter(t => t.p2pFallback && t.torboxDownloading);
+        const otherFallback = cachedTorrents.filter(t => t.p2pFallback && !t.torboxDownloading);
+
+        torrents = [
+          ...priotizeItems(readyCached.sort(sortBy(...sortCached)), filterLanguage),
+          ...priotizeItems(downloadingFallback.sort(sortBy(...sortCached)), filterLanguage),
+          ...priotizeItems(otherFallback.sort(sortBy(...sortCached)), filterLanguage)
+        ];
 
         if(!userConfig.hideUncached || !debrid.cacheCheckAvailable){
           torrents.push(...priotizeItems(uncachedTorrents.sort(sortBy(...sortUncached)), filterLanguage));
         }
       
         const progress = await debridInstance.getProgressTorrents(torrents);
-        torrents.forEach(torrent => torrent.progress = progress[torrent.infos.infoHash] || null);
+        torrents.forEach(torrent => torrent.progress = progress[torrent.infos.infoHash] || progress[torrent.infos.infoHash?.toLowerCase()] || null);
 
       }catch(err){
 
@@ -376,9 +385,23 @@ export async function getStreams(userConfig, type, stremioId, publicUrl){
     if(type == 'series' && file.name)rows.push(file.name);
     if(torrent.infoText)rows.push(`ℹ️ ${torrent.infoText}`);
     rows.push([`💾${bytesToSize(file.size || torrent.size)}`, `👥${torrent.seeders}`, `⚙️${torrent.indexerId}`, ...(torrent.languages || []).map(language => language.emoji)].join(' '));
-    if(torrent.progress && !torrent.isCached){
+    if(torrent.progress && !torrent.isCached && !torrent.infoText?.includes('Downloading on TorBox')){
       rows.push(`⬇️ ${torrent.progress.percent}% ${bytesToSize(torrent.progress.speed)}/s`);
     }
+    if (userConfig.debridId === 'p2p' || torrent.p2pFallback) {
+      const fileIdx = file.index !== undefined ? file.index : 0;
+      return {
+        name: '[P2P] ' + config.addonName + ' ' + quality,
+        title: rows.join('\n'),
+        infoHash: torrent.infos.infoHash,
+        fileIdx: fileIdx,
+        behaviorHints: {
+          bingeGroup: 'ampere-p2p-' + quality,
+          filename: file.name || torrent.name
+        }
+      };
+    }
+
     return {
       name: `[${debridInstance.shortName}${torrent.isCached ? '+' : ''}] ${userConfig.enableMediaFlow ? '🕵🏼‍♂️ ' : ''}${config.addonName} ${quality}`,
       title: rows.join("\n"),
